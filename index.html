@@ -116,7 +116,7 @@ function motsDuJour(t){const n=Math.round((Date.UTC(t.getFullYear(),t.getMonth()
 let HIER=false,AUJ='';const jourVu=()=>{const d=new Date();if(HIER)d.setDate(d.getDate()-1);return d};
 function restants(){const d=new Date();d.setDate(d.getDate()-1);const m=motsDuJour(d),e=store.get('sj-'+ymd(d)+m.join(''));return e?e.filter(x=>!x.done).length:4}
 function charger(){AUJ=ymd(new Date());const d=jourVu();JOUR=ymd(d);MOTS=motsDuJour(d);etat=store.get('sj-'+JOUR+MOTS.join(''))||MOTS.map(w=>({rows:[],done:false}));
-  if(etat.length!==4)etat=MOTS.map(()=>({rows:[],done:false}));idx=premier();cur=MOTS[idx][0]}
+  if(etat.length!==4)etat=MOTS.map(()=>({rows:[],done:false}));idx=premier();cur=''}
 const dispo=i=>HIER||new Date().getHours()>=HEURES[i];
 function premier(){const a=etat.findIndex((e,i)=>!e.done&&dispo(i));if(a>=0)return a;const b=etat.findIndex(e=>!e.done);return b>=0?b:3}
 let cur='';
@@ -150,13 +150,13 @@ function fin(){const e=etat[idx],n=essais(idx),suiv=etat.findIndex(x=>!x.done);
   if(suiv>=0&&!dispo(suiv))msg(t+` · Mot ${suiv+1} à ${HEURES[suiv]}h`);
   else if(suiv>=0){const b=document.createElement('button');b.className='big';b.textContent='Mot suivant';b.onclick=()=>aller(suiv);msg(t,b)}
   else{const tot=etat.reduce((a,x,i)=>a+(essais(i)?7-essais(i):0),0),b=document.createElement('button');b.className='big';b.textContent='Voir le classement';b.onclick=()=>onglet('cla');msg(t+` · Fini pour aujourd'hui : ${tot}/24`,b)}}
-function aller(i){idx=i;cur=MOTS[i][0];msg('');dessiner()}
+function aller(i){idx=i;cur='';msg('');dessiner()}
 function secouer(t){msg(t);SND.err();const r=$('#board').children[etat[idx].rows.length];if(!r)return;r.classList.remove('shake');void r.offsetWidth;r.classList.add('shake')}
 function touche(k){if($('#jeu').hidden)return;const e=etat[idx],w=MOTS[idx],n=w.length;if(e.done||!dispo(idx))return;
   if(k==='Enter'){if(cur.length<n)return secouer('Mot trop court');if(!has(cur))return secouer('Pas dans le dictionnaire');
-    const g=cur;e.rows.push(g);cur=w[0];if(g===w||e.rows.length>=TRIES)e.done=true;
+    const g=cur;e.rows.push(g);cur='';if(g===w||e.rows.length>=TRIES)e.done=true;
     sauver();msg('');dessiner(true);{const s=score(e.rows.at(-1),w);s.forEach((x,i)=>SND[x](i*.12+.17));if(e.done)(e.rows.at(-1)===w?SND.win:SND.lose)(n*.12+.4)}if(e.done){envoyer(idx);setTimeout(()=>dessiner(),n*120+380)}return}
-  if(k==='Backspace'){if(cur.length>1)cur=cur.slice(0,-1);dessiner();return}
+  if(k==='Backspace'){if(cur.length)cur=cur.slice(0,-1);dessiner();return}
   if(/^[A-Z]$/.test(k)&&cur.length<n){cur+=k;SND.key();dessiner()}}
 $('#son').onclick=()=>{SON=!SON;store.set('sj-son',SON);majSon();if(SON)SND.ok(0)};majSon();
 async function envoyer(i){if(DEMO||!user)return;try{await rpc('enregistrer',{p_jeton:user.jeton,p_jour:JOUR,p_mot:i+1,p_essais:essais(i)})}catch(e){etat[i].nonEnvoye=true;sauver()}}
