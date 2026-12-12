@@ -79,6 +79,7 @@ input{min-height:54px;font-size:20px;padding:0 14px;border-radius:10px;border:0;
 
 <style>
 #cla{width:100%;max-width:520px;padding:10px 14px 24px}
+#groupes{display:flex;gap:6px;margin-bottom:10px}#groupes button{flex:1;background:rgba(0,0,0,.25);min-height:46px;border-radius:10px;font-weight:700;font-size:16px}#groupes button.on{background:#fff;color:var(--navy)}
 #periodes{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 #periodes button{background:rgba(0,0,0,.25);min-height:44px;padding:0 14px;border-radius:999px;font-weight:700;font-size:15px}
 #periodes button.on{background:var(--yel);color:var(--navy)}
@@ -90,6 +91,7 @@ input{min-height:54px;font-size:20px;padding:0 14px;border-radius:10px;border:0;
 #cnote{opacity:.75;font-size:14px}
 </style>
 <section id="cla" hidden>
+  <div id="groupes"></div>
   <div id="periodes"></div>
   <div id="liste"></div>
   <p id="cnote"></p>
@@ -167,13 +169,14 @@ async function synchro(){if(DEMO||!user)return;
     if(ch){sauver();const s=etat.findIndex(x=>!x.done);aller(s<0?idx:s)}}catch(e){if(/jeton/.test(e.message)){store.set('sj-user',null);user=null;demarrer()}}sauver()}
 
 /* ---- classement ---- */
-const PER=[['jour',"Aujourd'hui"],['sem','Semaine'],['mois','Mois'],['tout','Depuis le début']];let per='sem';
+const PER=[['jour',"Aujourd'hui"],['sem','Semaine'],['mois','Mois'],['tout','Depuis le début']];let per='sem',GRP=null,GRPS=null;
 function depuis(p){const d=new Date();if(p==='sem')d.setDate(d.getDate()-((d.getDay()+6)%7));if(p==='mois')d.setDate(1);return p==='tout'?'2000-01-01':ymd(d)}
 async function classement(){
   $('#periodes').innerHTML=PER.map(([k,l])=>`<button data-p="${k}" class="${k===per?'on':''}">${l}</button>`).join('');
   let L;if(DEMO){L=[{nom:'Mamy',points:61,trouves:12,joues:12},{nom:(user&&user.nom)||'Toi',points:etat.reduce((a,x,i)=>a+(x.done&&essais(i)?7-essais(i):0),0),trouves:etat.filter((x,i)=>x.done&&essais(i)).length,joues:etat.filter(x=>x.done).length},{nom:'Phil',points:40,trouves:9,joues:12}].sort((a,b)=>b.points-a.points);
     $('#cnote').textContent='Mode démo : classement d\'exemple. Il deviendra réel une fois Supabase branché.'}
-  else{$('#liste').innerHTML='<p>Chargement…</p>';try{L=await rpc('classement',{p_jeton:user.jeton,p_depuis:depuis(per)})}catch(e){$('#liste').innerHTML='<p>Pas de connexion. Réessaie plus tard.</p>';return}$('#cnote').textContent='6 points pour un mot trouvé en 1 essai, 1 point en 6 essais.'}
+  else{$('#liste').innerHTML='<p>Chargement…</p>';if(!GRPS){try{GRPS=await rpc('mes_groupes',{p_jeton:user.jeton})||[]}catch(e){GRPS=[]}}if(GRPS.length>1){if(!GRP)GRP=GRPS[0].code;$('#groupes').innerHTML=GRPS.map(g=>`<button data-g="${esc(g.code)}" class="${g.code===GRP?'on':''}">${esc(g.nom)}</button>`).join('')}
+    try{L=await rpc('classement',{p_jeton:user.jeton,p_depuis:depuis(per),p_groupe:GRP})}catch(e){$('#liste').innerHTML='<p>Pas de connexion. Réessaie plus tard.</p>';return}$('#cnote').textContent='6 points pour un mot trouvé en 1 essai, 1 point en 6 essais.'}
   $('#liste').innerHTML=L.map((r,i)=>`<div class="lig ${user&&r.nom===user.nom?'moi':''}"><span class="rang">${i+1}</span><span><b>${esc(r.nom)}</b><small>${+r.trouves} mot${r.trouves>1?'s':''} trouvé${r.trouves>1?'s':''} sur ${+r.joues}</small></span><span class="pts">${+r.points}</span></div>`).join('')||'<p>Personne n\'a encore joué.</p>'}
 function onglet(o){$('#tJeu').classList.toggle('on',o==='jeu');$('#tCla').classList.toggle('on',o==='cla');$('#jeu').hidden=o!=='jeu';$('#cla').hidden=o!=='cla';if(o==='cla')classement()}
 
@@ -190,6 +193,7 @@ function jours(){const r=restants();$('#jours').innerHTML=`<button data-h="0" cl
 
 $('#kb').addEventListener('click',e=>{const k=e.target.closest('[data-k]');if(k)touche(k.dataset.k)});
 $('#mots').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)aller(+b.dataset.m)});
+$('#groupes').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b){GRP=b.dataset.g;classement()}});
 $('#periodes').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b){per=b.dataset.p;classement()}});
 $('#jours').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;HIER=b.dataset.h==='1';msg('');charger();jours();dessiner();synchro()});
 $('#tJeu').onclick=()=>onglet('jeu');$('#tCla').onclick=()=>onglet('cla');
