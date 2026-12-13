@@ -152,7 +152,7 @@ function dessiner(anim){
 }
 function msg(t,btn){const m=$('#msg');m.innerHTML='';const s=document.createElement('span');s.textContent=t;m.append(s);if(btn)m.append(btn)}
 let QZJ=null;
-function quizDuJour(d){const n=Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,11,14))/864e5);return n<0?null:QZ[n%QZ.length]}
+function quizDuJour(d){const n=Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,11,13))/864e5);return n<0?null:QZ[n%QZ.length]}
 const dispoQ=()=>HIER||new Date().getHours()>=10,qEtat=()=>store.get('sj-q-'+JOUR)||{};
 function boutonQuiz(){QZJ=quizDuJour(jourVu());if(!QZJ)return '';const q=qEtat(),f=q.rep!=null||q.ext!=null,j=q.rep!=null?q.rep===QZJ[2]:q.ext;
   return `<button class="${idx===4?'cur ':''}${f?(j?'ok':'ko'):''}" data-m="4">Quiz<br>${f?(j?'+4 pts':'raté'):dispoQ()?'histoire':'dès 10h'}</button>`}
